@@ -1,0 +1,1218 @@
+@prefix sa:      <http://sandarbha.io/ontology#> .
+@prefix rdf:     <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:     <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+@prefix time:    <http://www.w3.org/2006/time#> .
+@prefix geo:     <http://www.opengis.net/ont/geosparql#> .
+@prefix prov:    <http://www.w3.org/ns/prov#> .
+@prefix skos:    <http://www.w3.org/2004/02/skos/core#> .
+@prefix dc:      <http://purl.org/dc/elements/1.1/> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+
+# ═══════════════════════════════════════════════════════════════════════════
+# SANDARBHA CONTEXT GRAPH ONTOLOGY
+# Version: 2.0.0
+# Description: Ontology for context-rich knowledge representation with
+#              18 dimensions organized into Core, Operational, and Advanced
+#
+# CORE (5):       Temporal, Spatial, Semantic, Provenance, Confidence
+# OPERATIONAL (4): Relational, Priority, Access, Categorical  
+# ADVANCED (9):    Intent, Lifecycle, Freshness, Validation, Dependency,
+#                  ReasoningRole, Interaction, Compliance, Locale
+# ═══════════════════════════════════════════════════════════════════════════
+
+<http://sandarbha.io/ontology> rdf:type owl:Ontology ;
+    rdfs:label "Sandarbha Context Graph Ontology"@en ;
+    rdfs:comment "An ontology for building context graphs with 18 dimensions across Core, Operational, and Advanced layers."@en ;
+    owl:versionInfo "2.0.0" ;
+    dc:creator "Sandarbha Project" ;
+    dc:date "2026-01-27" .
+
+# ═══════════════════════════════════════════════════════════════════════════
+# CORE CLASSES
+# ═══════════════════════════════════════════════════════════════════════════
+
+sa:Entity a owl:Class ;
+    rdfs:label "Entity"@en ;
+    rdfs:comment "Base class for all context graph entities. An entity represents any identifiable thing in the domain."@en .
+
+sa:Concept a owl:Class ;
+    rdfs:subClassOf sa:Entity ;
+    rdfs:label "Concept"@en ;
+    rdfs:comment "An abstract concept or idea in the context graph."@en .
+
+sa:Person a owl:Class ;
+    rdfs:subClassOf sa:Entity ;
+    rdfs:label "Person"@en ;
+    rdfs:comment "A human being."@en .
+
+sa:Organization a owl:Class ;
+    rdfs:subClassOf sa:Entity ;
+    rdfs:label "Organization"@en ;
+    rdfs:comment "A company, institution, or group of people."@en .
+
+sa:Event a owl:Class ;
+    rdfs:subClassOf sa:Entity ;
+    rdfs:label "Event"@en ;
+    rdfs:comment "Something that happens at a specific time and/or place."@en .
+
+sa:Document a owl:Class ;
+    rdfs:subClassOf sa:Entity ;
+    rdfs:label "Document"@en ;
+    rdfs:comment "A written, printed, or electronic record."@en .
+
+sa:Place a owl:Class ;
+    rdfs:subClassOf sa:Entity ;
+    rdfs:label "Place"@en ;
+    rdfs:comment "A physical or virtual location."@en .
+
+# Context Graph as a named container
+sa:ContextGraph a owl:Class ;
+    rdfs:label "Context Graph"@en ;
+    rdfs:comment "A named subgraph representing a complete context. Used for isolating user/project contexts."@en .
+
+# ═══════════════════════════════════════════════════════════════════════════
+# REIFIED RELATIONSHIP (for attaching context dimensions)
+# ═══════════════════════════════════════════════════════════════════════════
+
+sa:Relationship a owl:Class ;
+    rdfs:label "Relationship"@en ;
+    rdfs:comment "A reified relationship that can carry context metadata. Used when a relationship needs temporal, spatial, provenance, or confidence information."@en .
+
+sa:subject a owl:ObjectProperty ;
+    rdfs:domain sa:Relationship ;
+    rdfs:range sa:Entity ;
+    rdfs:label "subject"@en ;
+    rdfs:comment "The source entity of the relationship."@en .
+
+sa:predicate a owl:ObjectProperty ;
+    rdfs:domain sa:Relationship ;
+    rdfs:range rdf:Property ;
+    rdfs:label "predicate"@en ;
+    rdfs:comment "The type of relationship."@en .
+
+sa:object a owl:ObjectProperty ;
+    rdfs:domain sa:Relationship ;
+    rdfs:range sa:Entity ;
+    rdfs:label "object"@en ;
+    rdfs:comment "The target entity of the relationship."@en .
+
+# ═══════════════════════════════════════════════════════════════════════════
+# BASIC ENTITY PROPERTIES
+# ═══════════════════════════════════════════════════════════════════════════
+
+sa:entityId a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:string ;
+    rdfs:label "entity ID"@en ;
+    rdfs:comment "Unique identifier for the entity."@en .
+
+sa:name a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:string ;
+    rdfs:label "name"@en ;
+    rdfs:comment "Human-readable name of the entity."@en .
+
+sa:description a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:string ;
+    rdfs:label "description"@en ;
+    rdfs:comment "Detailed description of the entity."@en .
+
+sa:entityType a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:string ;
+    rdfs:label "entity type"@en ;
+    rdfs:comment "The type/category of the entity."@en .
+
+sa:createdAt a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "created at"@en ;
+    rdfs:comment "When the entity was created in the graph."@en .
+
+sa:updatedAt a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "updated at"@en ;
+    rdfs:comment "When the entity was last updated."@en .
+
+sa:properties a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:string ;
+    rdfs:label "properties"@en ;
+    rdfs:comment "JSON-encoded custom properties for the entity."@en .
+
+# ═══════════════════════════════════════════════════════════════════════════
+# ╔═══════════════════════════════════════════════════════════════════════════╗
+# ║                         CORE DIMENSIONS (5)                               ║
+# ╚═══════════════════════════════════════════════════════════════════════════╝
+# ═══════════════════════════════════════════════════════════════════════════
+
+# ═══════════════════════════════════════════════════════════════════════════
+# DIMENSION 1: TEMPORAL CONTEXT — When
+# Captures WHEN relationships exist or existed
+# ═══════════════════════════════════════════════════════════════════════════
+
+sa:TemporalContext a owl:Class ;
+    rdfs:label "Temporal Context"@en ;
+    rdfs:comment "Captures when a relationship exists or existed. Enables temporal reasoning and time-aware predictions."@en .
+
+sa:validFrom a owl:DatatypeProperty ;
+    rdfs:domain sa:Relationship ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "valid from"@en ;
+    rdfs:comment "Start of relationship validity period."@en .
+
+sa:validTo a owl:DatatypeProperty ;
+    rdfs:domain sa:Relationship ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "valid to"@en ;
+    rdfs:comment "End of relationship validity period. Null indicates ongoing."@en .
+
+sa:temporalGranularity a owl:DatatypeProperty ;
+    rdfs:domain sa:Relationship ;
+    rdfs:range xsd:string ;
+    rdfs:label "temporal granularity"@en ;
+    rdfs:comment "Precision of temporal data: instant, hour, day, week, month, year."@en .
+
+sa:temporalType a owl:DatatypeProperty ;
+    rdfs:domain sa:Relationship ;
+    rdfs:range xsd:string ;
+    rdfs:label "temporal type"@en ;
+    rdfs:comment "Type of temporal relationship: point, interval, recurring."@en .
+
+sa:recurrencePattern a owl:DatatypeProperty ;
+    rdfs:domain sa:Relationship ;
+    rdfs:range xsd:string ;
+    rdfs:label "recurrence pattern"@en ;
+    rdfs:comment "Pattern for recurring relationships (e.g., 'daily', 'weekly')."@en .
+
+# ═══════════════════════════════════════════════════════════════════════════
+# DIMENSION 2: SPATIAL CONTEXT — Where
+# Captures WHERE entities/relationships are located
+# ═══════════════════════════════════════════════════════════════════════════
+
+sa:SpatialContext a owl:Class ;
+    rdfs:label "Spatial Context"@en ;
+    rdfs:comment "Captures where the entity/relationship is located. Enables location-aware queries and distance calculations."@en .
+
+sa:hasLocation a owl:ObjectProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range geo:Geometry ;
+    rdfs:label "has location"@en ;
+    rdfs:comment "Geographic location of entity (GeoSPARQL geometry)."@en .
+
+sa:latitude a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:float ;
+    rdfs:label "latitude"@en ;
+    rdfs:comment "WGS84 latitude coordinate."@en .
+
+sa:longitude a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:float ;
+    rdfs:label "longitude"@en ;
+    rdfs:comment "WGS84 longitude coordinate."@en .
+
+sa:locationName a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:string ;
+    rdfs:label "location name"@en ;
+    rdfs:comment "Human-readable location name."@en .
+
+sa:address a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:string ;
+    rdfs:label "address"@en ;
+    rdfs:comment "Full address of the location."@en .
+
+sa:spatialScope a owl:DatatypeProperty ;
+    rdfs:domain sa:Relationship ;
+    rdfs:range xsd:string ;
+    rdfs:label "spatial scope"@en ;
+    rdfs:comment "Geographic scope: local, city, regional, national, continental, global."@en .
+
+sa:spatialRelevance a owl:DatatypeProperty ;
+    rdfs:domain sa:Relationship ;
+    rdfs:range xsd:float ;
+    rdfs:label "spatial relevance"@en ;
+    rdfs:comment "How relevant distance is to this relationship (0.0-1.0)."@en .
+
+# ═══════════════════════════════════════════════════════════════════════════
+# DIMENSION 3: SEMANTIC CONTEXT — What
+# Rich, meaningful relationship types
+# ═══════════════════════════════════════════════════════════════════════════
+
+sa:SemanticContext a owl:Class ;
+    rdfs:label "Semantic Context"@en ;
+    rdfs:comment "Rich semantic meaning of relationships. Enables nuanced reasoning beyond generic 'related to' links."@en .
+
+# Base relationship property
+sa:relatedTo a owl:ObjectProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range sa:Entity ;
+    rdfs:label "related to"@en ;
+    rdfs:comment "Base property for all relationships."@en .
+
+# Causal relationships
+sa:causes a owl:ObjectProperty ;
+    rdfs:subPropertyOf sa:relatedTo ;
+    rdfs:label "causes"@en ;
+    rdfs:comment "The subject causes or leads to the object."@en .
+
+sa:causedBy a owl:ObjectProperty ;
+    rdfs:subPropertyOf sa:relatedTo ;
+    owl:inverseOf sa:causes ;
+    rdfs:label "caused by"@en ;
+    rdfs:comment "The subject is caused by the object."@en .
+
+sa:enables a owl:ObjectProperty ;
+    rdfs:subPropertyOf sa:relatedTo ;
+    rdfs:label "enables"@en ;
+    rdfs:comment "The subject enables or makes possible the object."@en .
+
+sa:prevents a owl:ObjectProperty ;
+    rdfs:subPropertyOf sa:relatedTo ;
+    rdfs:label "prevents"@en ;
+    rdfs:comment "The subject prevents or blocks the object."@en .
+
+# Logical relationships
+sa:contradicts a owl:ObjectProperty ;
+    rdfs:subPropertyOf sa:relatedTo ;
+    rdf:type owl:SymmetricProperty ;
+    rdfs:label "contradicts"@en ;
+    rdfs:comment "The subject contradicts or is incompatible with the object."@en .
+
+sa:supports a owl:ObjectProperty ;
+    rdfs:subPropertyOf sa:relatedTo ;
+    rdfs:label "supports"@en ;
+    rdfs:comment "The subject supports or provides evidence for the object."@en .
+
+sa:implies a owl:ObjectProperty ;
+    rdfs:subPropertyOf sa:relatedTo ;
+    rdfs:label "implies"@en ;
+    rdfs:comment "The subject implies or suggests the object."@en .
+
+# Hierarchical relationships
+sa:partOf a owl:ObjectProperty ;
+    rdfs:subPropertyOf sa:relatedTo ;
+    rdf:type owl:TransitiveProperty ;
+    rdfs:label "part of"@en ;
+    rdfs:comment "The subject is a part or component of the object."@en .
+
+sa:hasPart a owl:ObjectProperty ;
+    rdfs:subPropertyOf sa:relatedTo ;
+    owl:inverseOf sa:partOf ;
+    rdfs:label "has part"@en ;
+    rdfs:comment "The subject has the object as a part or component."@en .
+
+sa:isA a owl:ObjectProperty ;
+    rdfs:subPropertyOf sa:relatedTo ;
+    rdf:type owl:TransitiveProperty ;
+    rdfs:label "is a"@en ;
+    rdfs:comment "The subject is an instance of the object type."@en .
+
+sa:subclassOf a owl:ObjectProperty ;
+    rdfs:subPropertyOf sa:relatedTo ;
+    rdf:type owl:TransitiveProperty ;
+    rdfs:label "subclass of"@en ;
+    rdfs:comment "The subject is a subclass of the object."@en .
+
+# Influence relationships
+sa:influences a owl:ObjectProperty ;
+    rdfs:subPropertyOf sa:relatedTo ;
+    rdfs:label "influences"@en ;
+    rdfs:comment "The subject influences or affects the object."@en .
+
+sa:influencedBy a owl:ObjectProperty ;
+    rdfs:subPropertyOf sa:relatedTo ;
+    owl:inverseOf sa:influences ;
+    rdfs:label "influenced by"@en ;
+    rdfs:comment "The subject is influenced by the object."@en .
+
+sa:enhances a owl:ObjectProperty ;
+    rdfs:subPropertyOf sa:influences ;
+    rdfs:label "enhances"@en ;
+    rdfs:comment "The subject enhances or improves the object."@en .
+
+sa:diminishes a owl:ObjectProperty ;
+    rdfs:subPropertyOf sa:influences ;
+    rdfs:label "diminishes"@en ;
+    rdfs:comment "The subject diminishes or reduces the object."@en .
+
+# Dependency relationships
+sa:dependsOn a owl:ObjectProperty ;
+    rdfs:subPropertyOf sa:relatedTo ;
+    rdfs:label "depends on"@en ;
+    rdfs:comment "The subject depends on or requires the object."@en .
+
+sa:requiredBy a owl:ObjectProperty ;
+    rdfs:subPropertyOf sa:relatedTo ;
+    owl:inverseOf sa:dependsOn ;
+    rdfs:label "required by"@en ;
+    rdfs:comment "The subject is required by the object."@en .
+
+# Temporal sequence relationships
+sa:precedes a owl:ObjectProperty ;
+    rdfs:subPropertyOf sa:relatedTo ;
+    rdf:type owl:TransitiveProperty ;
+    rdfs:label "precedes"@en ;
+    rdfs:comment "The subject precedes the object in time."@en .
+
+sa:follows a owl:ObjectProperty ;
+    rdfs:subPropertyOf sa:relatedTo ;
+    owl:inverseOf sa:precedes ;
+    rdfs:label "follows"@en ;
+    rdfs:comment "The subject follows the object in time."@en .
+
+# Association relationships
+sa:associatedWith a owl:ObjectProperty ;
+    rdfs:subPropertyOf sa:relatedTo ;
+    rdf:type owl:SymmetricProperty ;
+    rdfs:label "associated with"@en ;
+    rdfs:comment "The subject is associated with the object."@en .
+
+sa:similarTo a owl:ObjectProperty ;
+    rdfs:subPropertyOf sa:relatedTo ;
+    rdf:type owl:SymmetricProperty ;
+    rdfs:label "similar to"@en ;
+    rdfs:comment "The subject is similar to the object."@en .
+
+sa:differentFrom a owl:ObjectProperty ;
+    rdfs:subPropertyOf sa:relatedTo ;
+    rdf:type owl:SymmetricProperty ;
+    rdfs:label "different from"@en ;
+    rdfs:comment "The subject is different from the object."@en .
+
+# Semantic metadata on relationships
+sa:semanticCategory a owl:DatatypeProperty ;
+    rdfs:domain sa:Relationship ;
+    rdfs:range xsd:string ;
+    rdfs:label "semantic category"@en ;
+    rdfs:comment "Category of the relationship: causal, logical, hierarchical, temporal, etc."@en .
+
+sa:semanticStrength a owl:DatatypeProperty ;
+    rdfs:domain sa:Relationship ;
+    rdfs:range xsd:float ;
+    rdfs:label "semantic strength"@en ;
+    rdfs:comment "Strength of the semantic relationship (0.0-1.0)."@en .
+
+sa:narrative a owl:DatatypeProperty ;
+    rdfs:domain sa:Relationship ;
+    rdfs:range xsd:string ;
+    rdfs:label "narrative"@en ;
+    rdfs:comment "Unstructured narrative text providing background for this relationship."@en .
+
+sa:unstructuredContent a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:string ;
+    rdfs:label "unstructured content"@en ;
+    rdfs:comment "Large text block or description for an entity."@en .
+
+# ═══════════════════════════════════════════════════════════════════════════
+# DIMENSION 4: PROVENANCE — Source
+# Tracks source and origin of information
+# ═══════════════════════════════════════════════════════════════════════════
+
+sa:ProvenanceContext a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Provenance Context"@en ;
+    rdfs:comment "Tracks source and origin of information. Enables trust assessment and reliability scoring."@en .
+
+sa:Source a owl:Class ;
+    rdfs:label "Source"@en ;
+    rdfs:comment "An information source (document, API, user, database, etc.)."@en .
+
+sa:hasSource a owl:ObjectProperty ;
+    rdfs:domain sa:Relationship ;
+    rdfs:range sa:Source ;
+    rdfs:label "has source"@en ;
+    rdfs:comment "The source of the information in this relationship."@en .
+
+sa:sourceType a owl:DatatypeProperty ;
+    rdfs:domain sa:Source ;
+    rdfs:range xsd:string ;
+    rdfs:label "source type"@en ;
+    rdfs:comment "Type of source: peer_reviewed, clinical_trial, user_input, automated, database, web, expert, etc."@en .
+
+sa:sourceName a owl:DatatypeProperty ;
+    rdfs:domain sa:Source ;
+    rdfs:range xsd:string ;
+    rdfs:label "source name"@en ;
+    rdfs:comment "Name of the source."@en .
+
+sa:sourceUrl a owl:DatatypeProperty ;
+    rdfs:domain sa:Source ;
+    rdfs:range xsd:anyURI ;
+    rdfs:label "source URL"@en ;
+    rdfs:comment "URL reference to the source."@en .
+
+sa:sourceReliability a owl:DatatypeProperty ;
+    rdfs:domain sa:Source ;
+    rdfs:range xsd:float ;
+    rdfs:label "source reliability"@en ;
+    rdfs:comment "Reliability score of the source (0.0-1.0)."@en .
+
+sa:extractedBy a owl:ObjectProperty ;
+    rdfs:domain sa:Relationship ;
+    rdfs:range prov:Agent ;
+    rdfs:label "extracted by"@en ;
+    rdfs:comment "Agent that extracted or created this fact."@en .
+
+sa:extractedAt a owl:DatatypeProperty ;
+    rdfs:domain sa:Relationship ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "extracted at"@en ;
+    rdfs:comment "When the fact was extracted or created."@en .
+
+sa:extractionMethod a owl:DatatypeProperty ;
+    rdfs:domain sa:Relationship ;
+    rdfs:range xsd:string ;
+    rdfs:label "extraction method"@en ;
+    rdfs:comment "How the fact was extracted: manual, nlp, rule_based, ml, api, etc."@en .
+
+# ═══════════════════════════════════════════════════════════════════════════
+# DIMENSION 5: CONFIDENCE — How Sure
+# Captures certainty levels and verification
+# ═══════════════════════════════════════════════════════════════════════════
+
+sa:ConfidenceContext a owl:Class ;
+    rdfs:label "Confidence Context"@en ;
+    rdfs:comment "Captures certainty levels and verification status. Enables uncertainty-aware reasoning."@en .
+
+sa:confidence a owl:DatatypeProperty ;
+    rdfs:domain sa:Relationship ;
+    rdfs:range xsd:float ;
+    rdfs:label "confidence"@en ;
+    rdfs:comment "Confidence score for this relationship (0.0-1.0)."@en .
+
+sa:confidenceMethod a owl:DatatypeProperty ;
+    rdfs:domain sa:Relationship ;
+    rdfs:range xsd:string ;
+    rdfs:label "confidence method"@en ;
+    rdfs:comment "How confidence was calculated: human, ml_model, rule, aggregated, inherited."@en .
+
+sa:verificationStatus a owl:DatatypeProperty ;
+    rdfs:domain sa:Relationship ;
+    rdfs:range xsd:string ;
+    rdfs:label "verification status"@en ;
+    rdfs:comment "Status: unverified, pending, verified, disputed, rejected."@en .
+
+sa:verifiedBy a owl:ObjectProperty ;
+    rdfs:domain sa:Relationship ;
+    rdfs:range prov:Agent ;
+    rdfs:label "verified by"@en ;
+    rdfs:comment "Agent that verified this fact."@en .
+
+sa:verifiedAt a owl:DatatypeProperty ;
+    rdfs:domain sa:Relationship ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "verified at"@en ;
+    rdfs:comment "When the fact was verified."@en .
+
+sa:disputedBy a owl:ObjectProperty ;
+    rdfs:domain sa:Relationship ;
+    rdfs:range prov:Agent ;
+    rdfs:label "disputed by"@en ;
+    rdfs:comment "Agent that disputed this fact."@en .
+
+sa:disputeReason a owl:DatatypeProperty ;
+    rdfs:domain sa:Relationship ;
+    rdfs:range xsd:string ;
+    rdfs:label "dispute reason"@en ;
+    rdfs:comment "Reason for disputing this fact."@en .
+
+# ═══════════════════════════════════════════════════════════════════════════
+# ╔═══════════════════════════════════════════════════════════════════════════╗
+# ║                      OPERATIONAL DIMENSIONS (4)                           ║
+# ╚═══════════════════════════════════════════════════════════════════════════╝
+# ═══════════════════════════════════════════════════════════════════════════
+
+# ═══════════════════════════════════════════════════════════════════════════
+# DIMENSION 6: RELATIONAL CONTEXT — Who
+# Captures ownership and creator information
+# ═══════════════════════════════════════════════════════════════════════════
+
+sa:RelationalContext a owl:Class ;
+    rdfs:label "Relational Context"@en ;
+    rdfs:comment "Captures ownership and creator relationships. Enables access control and attribution."@en .
+
+sa:owner a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:string ;
+    rdfs:label "owner"@en ;
+    rdfs:comment "The owner of this entity."@en .
+
+sa:createdBy a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:string ;
+    rdfs:label "created by"@en ;
+    rdfs:comment "The agent/user who created this entity."@en .
+
+sa:modifiedBy a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:string ;
+    rdfs:label "modified by"@en ;
+    rdfs:comment "The agent/user who last modified this entity."@en .
+
+# ═══════════════════════════════════════════════════════════════════════════
+# DIMENSION 7: PRIORITY CONTEXT — Importance
+# Captures priority and urgency levels
+# ═══════════════════════════════════════════════════════════════════════════
+
+sa:PriorityContext a owl:Class ;
+    rdfs:label "Priority Context"@en ;
+    rdfs:comment "Captures importance and urgency levels. Enables prioritized retrieval and processing."@en .
+
+sa:priorityLevel a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:string ;
+    rdfs:label "priority level"@en ;
+    rdfs:comment "Priority level: low, medium, high, critical."@en .
+
+sa:priorityScore a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:float ;
+    rdfs:label "priority score"@en ;
+    rdfs:comment "Numeric priority score (0.0-1.0)."@en .
+
+sa:urgency a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:string ;
+    rdfs:label "urgency"@en ;
+    rdfs:comment "Urgency level: none, low, medium, high, immediate."@en .
+
+# ═══════════════════════════════════════════════════════════════════════════
+# DIMENSION 8: ACCESS CONTEXT — Visibility
+# Captures access control and visibility settings
+# ═══════════════════════════════════════════════════════════════════════════
+
+sa:AccessContext a owl:Class ;
+    rdfs:label "Access Context"@en ;
+    rdfs:comment "Captures access control and visibility settings. Enables permission-based filtering."@en .
+
+sa:accessLevel a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:string ;
+    rdfs:label "access level"@en ;
+    rdfs:comment "Access level: public, internal, confidential, restricted."@en .
+
+sa:visibility a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:string ;
+    rdfs:label "visibility"@en ;
+    rdfs:comment "Visibility setting: visible, hidden, archived."@en .
+
+sa:accessGroups a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:string ;
+    rdfs:label "access groups"@en ;
+    rdfs:comment "JSON array of groups with access to this entity."@en .
+
+# ═══════════════════════════════════════════════════════════════════════════
+# DIMENSION 9: CATEGORICAL CONTEXT — Tags
+# Captures categorization and tagging
+# ═══════════════════════════════════════════════════════════════════════════
+
+sa:CategoricalContext a owl:Class ;
+    rdfs:label "Categorical Context"@en ;
+    rdfs:comment "Captures categorization and tagging. Enables flexible organization and filtering."@en .
+
+sa:domain a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:string ;
+    rdfs:label "domain"@en ;
+    rdfs:comment "Domain or category of this entity."@en .
+
+sa:tags a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:string ;
+    rdfs:label "tags"@en ;
+    rdfs:comment "JSON array of tags for this entity."@en .
+
+sa:keywords a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:string ;
+    rdfs:label "keywords"@en ;
+    rdfs:comment "Comma-separated keywords for search."@en .
+
+# ═══════════════════════════════════════════════════════════════════════════
+# ╔═══════════════════════════════════════════════════════════════════════════╗
+# ║                       ADVANCED DIMENSIONS (9)                             ║
+# ║  For multi-agent, regulatory, learning, and production-scale systems     ║
+# ╚═══════════════════════════════════════════════════════════════════════════╝
+# ═══════════════════════════════════════════════════════════════════════════
+
+# ═══════════════════════════════════════════════════════════════════════════
+# DIMENSION 10: INTENT CONTEXT — Why
+# Captures purpose and goal of information
+# ═══════════════════════════════════════════════════════════════════════════
+
+sa:IntentContext a owl:Class ;
+    rdfs:label "Intent Context"@en ;
+    rdfs:comment "Captures purpose and goal. Same data can have different meaning depending on intent. Enables goal-aware retrieval and agent planning."@en .
+
+sa:intent a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:string ;
+    rdfs:label "intent"@en ;
+    rdfs:comment "The purpose or intent of this entity."@en .
+
+sa:goal a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:string ;
+    rdfs:label "goal"@en ;
+    rdfs:comment "The goal this entity serves."@en .
+
+sa:taskType a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:string ;
+    rdfs:label "task type"@en ;
+    rdfs:comment "Type of task: query, decision, action, learning, monitoring."@en .
+
+sa:businessContext a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:string ;
+    rdfs:label "business context"@en ;
+    rdfs:comment "Business context or use case for this entity."@en .
+
+sa:userIntent a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:string ;
+    rdfs:label "user intent"@en ;
+    rdfs:comment "The user's original intent when creating this entity."@en .
+
+# ═══════════════════════════════════════════════════════════════════════════
+# DIMENSION 11: LIFECYCLE CONTEXT — Status
+# Tracks maturity and lifecycle state
+# ═══════════════════════════════════════════════════════════════════════════
+
+sa:LifecycleContext a owl:Class ;
+    rdfs:label "Lifecycle Context"@en ;
+    rdfs:comment "Tracks maturity and lifecycle state. Prevents agents from using obsolete knowledge."@en .
+
+sa:lifecycleStatus a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:string ;
+    rdfs:label "lifecycle status"@en ;
+    rdfs:comment "Status: draft, active, validated, deprecated, archived, deleted."@en .
+
+sa:maturity a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:string ;
+    rdfs:label "maturity"@en ;
+    rdfs:comment "Maturity level: experimental, beta, production, stable, legacy."@en .
+
+sa:publishedAt a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "published at"@en ;
+    rdfs:comment "When the entity was published/made active."@en .
+
+sa:deprecatedAt a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "deprecated at"@en ;
+    rdfs:comment "When the entity was deprecated."@en .
+
+sa:archivedAt a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "archived at"@en ;
+    rdfs:comment "When the entity was archived."@en .
+
+sa:retireReason a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:string ;
+    rdfs:label "retire reason"@en ;
+    rdfs:comment "Reason for deprecation or archival."@en .
+
+sa:replacedBy a owl:ObjectProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range sa:Entity ;
+    rdfs:label "replaced by"@en ;
+    rdfs:comment "Entity that replaces this deprecated entity."@en .
+
+# ═══════════════════════════════════════════════════════════════════════════
+# DIMENSION 12: FRESHNESS CONTEXT — Drift
+# Measures degradation over time
+# ═══════════════════════════════════════════════════════════════════════════
+
+sa:FreshnessContext a owl:Class ;
+    rdfs:label "Freshness Context"@en ;
+    rdfs:comment "Measures degradation over time. AI failures often come from silent drift. Critical for ML and RAG systems."@en .
+
+sa:lastVerifiedAt a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "last verified at"@en ;
+    rdfs:comment "When the entity was last verified as accurate."@en .
+
+sa:driftScore a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:float ;
+    rdfs:label "drift score"@en ;
+    rdfs:comment "Measure of how much the entity may have drifted from reality (0.0-1.0). Higher means more drift."@en .
+
+sa:freshnessScore a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:float ;
+    rdfs:label "freshness score"@en ;
+    rdfs:comment "How fresh/current the entity is (0.0-1.0). Higher means fresher."@en .
+
+sa:decayFunction a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:string ;
+    rdfs:label "decay function"@en ;
+    rdfs:comment "Type of decay function: linear, exponential, step, custom."@en .
+
+sa:halfLife a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:integer ;
+    rdfs:label "half life"@en ;
+    rdfs:comment "Days after which freshness is 50% (for exponential decay)."@en .
+
+sa:staleAfterDays a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:integer ;
+    rdfs:label "stale after days"@en ;
+    rdfs:comment "Number of days after which entity is considered stale."@en .
+
+sa:requiresVerification a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:boolean ;
+    rdfs:label "requires verification"@en ;
+    rdfs:comment "Whether this entity needs re-verification."@en .
+
+# ═══════════════════════════════════════════════════════════════════════════
+# DIMENSION 13: VALIDATION CONTEXT — Evidence
+# Evidence of correctness (different from confidence)
+# ═══════════════════════════════════════════════════════════════════════════
+
+sa:ValidationContext a owl:Class ;
+    rdfs:label "Validation Context"@en ;
+    rdfs:comment "Evidence of correctness. Confidence is numeric, validation is categorical. They are different."@en .
+
+sa:validationStatus a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:string ;
+    rdfs:label "validation status"@en ;
+    rdfs:comment "Status: unvalidated, pending_review, human_validated, automated_validated, cross_validated, failed."@en .
+
+sa:validatedBy a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:string ;
+    rdfs:label "validated by"@en ;
+    rdfs:comment "Agent/user who validated this entity."@en .
+
+sa:validatedAt a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "validated at"@en ;
+    rdfs:comment "When the entity was validated."@en .
+
+sa:validationMethod a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:string ;
+    rdfs:label "validation method"@en ;
+    rdfs:comment "Method: human_review, automated_test, cross_source, peer_review, expert_review."@en .
+
+sa:validationEvidence a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:string ;
+    rdfs:label "validation evidence"@en ;
+    rdfs:comment "JSON array of evidence links or references."@en .
+
+sa:crossSourceConfirmed a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:boolean ;
+    rdfs:label "cross source confirmed"@en ;
+    rdfs:comment "Whether confirmed by multiple independent sources."@en .
+
+sa:validationNotes a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:string ;
+    rdfs:label "validation notes"@en ;
+    rdfs:comment "Notes from the validation process."@en .
+
+# ═══════════════════════════════════════════════════════════════════════════
+# DIMENSION 14: DEPENDENCY CONTEXT — Impact
+# Tracks upstream/downstream impact
+# ═══════════════════════════════════════════════════════════════════════════
+
+sa:DependencyContext a owl:Class ;
+    rdfs:label "Dependency Context"@en ;
+    rdfs:comment "Tracks upstream/downstream impact. Enables impact analysis and safe updates. Critical for enterprise change management."@en .
+
+sa:derivedFrom a owl:ObjectProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range sa:Entity ;
+    rdfs:label "derived from"@en ;
+    rdfs:comment "This entity is derived from another entity."@en .
+
+sa:requires a owl:ObjectProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range sa:Entity ;
+    rdfs:label "requires"@en ;
+    rdfs:comment "This entity requires another entity to function."@en .
+
+sa:blocks a owl:ObjectProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range sa:Entity ;
+    rdfs:label "blocks"@en ;
+    rdfs:comment "This entity blocks another entity from proceeding."@en .
+
+sa:enables a owl:ObjectProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range sa:Entity ;
+    rdfs:label "enables"@en ;
+    rdfs:comment "This entity enables another entity."@en .
+
+sa:dependencyType a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:string ;
+    rdfs:label "dependency type"@en ;
+    rdfs:comment "Type: hard, soft, optional, conditional."@en .
+
+sa:upstreamCount a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:integer ;
+    rdfs:label "upstream count"@en ;
+    rdfs:comment "Number of entities this depends on."@en .
+
+sa:downstreamCount a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:integer ;
+    rdfs:label "downstream count"@en ;
+    rdfs:comment "Number of entities that depend on this."@en .
+
+sa:impactScore a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:float ;
+    rdfs:label "impact score"@en ;
+    rdfs:comment "Measure of downstream impact if this entity changes (0.0-1.0)."@en .
+
+# ═══════════════════════════════════════════════════════════════════════════
+# DIMENSION 15: REASONING ROLE — Inference Type
+# How this node participates in inference
+# ═══════════════════════════════════════════════════════════════════════════
+
+sa:ReasoningRoleContext a owl:Class ;
+    rdfs:label "Reasoning Role Context"@en ;
+    rdfs:comment "How this node participates in inference. Prevents LLMs from treating everything as ground truth. Extremely powerful."@en .
+
+sa:reasoningRole a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:string ;
+    rdfs:label "reasoning role"@en ;
+    rdfs:comment "Role: fact, constraint, assumption, hypothesis, policy, rule, goal, observation."@en .
+
+sa:certaintyType a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:string ;
+    rdfs:label "certainty type"@en ;
+    rdfs:comment "Type: certain, probable, possible, uncertain, contested."@en .
+
+sa:isAssumption a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:boolean ;
+    rdfs:label "is assumption"@en ;
+    rdfs:comment "Whether this entity is an assumption (not verified fact)."@en .
+
+sa:isHypothesis a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:boolean ;
+    rdfs:label "is hypothesis"@en ;
+    rdfs:comment "Whether this entity is a hypothesis (to be tested)."@en .
+
+sa:isPolicy a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:boolean ;
+    rdfs:label "is policy"@en ;
+    rdfs:comment "Whether this entity represents a policy or rule."@en .
+
+sa:canBeOverridden a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:boolean ;
+    rdfs:label "can be overridden"@en ;
+    rdfs:comment "Whether this entity can be overridden in reasoning."@en .
+
+sa:inferenceWeight a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:float ;
+    rdfs:label "inference weight"@en ;
+    rdfs:comment "Weight in inference calculations (0.0-1.0)."@en .
+
+# ═══════════════════════════════════════════════════════════════════════════
+# DIMENSION 16: INTERACTION CONTEXT — Usage
+# Conversation / usage memory
+# ═══════════════════════════════════════════════════════════════════════════
+
+sa:InteractionContext a owl:Class ;
+    rdfs:label "Interaction Context"@en ;
+    rdfs:comment "Conversation and usage memory. Enables adaptive systems and learning loops."@en .
+
+sa:lastAccessedAt a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "last accessed at"@en ;
+    rdfs:comment "When this entity was last accessed."@en .
+
+sa:accessCount a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:integer ;
+    rdfs:label "access count"@en ;
+    rdfs:comment "Total number of times this entity was accessed."@en .
+
+sa:viewCount a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:integer ;
+    rdfs:label "view count"@en ;
+    rdfs:comment "Number of times this entity was viewed."@en .
+
+sa:useCount a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:integer ;
+    rdfs:label "use count"@en ;
+    rdfs:comment "Number of times this entity was used in operations."@en .
+
+sa:citationCount a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:integer ;
+    rdfs:label "citation count"@en ;
+    rdfs:comment "Number of times this entity was cited/referenced."@en .
+
+sa:userFeedback a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:string ;
+    rdfs:label "user feedback"@en ;
+    rdfs:comment "JSON array of user feedback entries."@en .
+
+sa:feedbackScore a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:float ;
+    rdfs:label "feedback score"@en ;
+    rdfs:comment "Aggregated user feedback score (-1.0 to 1.0)."@en .
+
+sa:popularityRank a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:integer ;
+    rdfs:label "popularity rank"@en ;
+    rdfs:comment "Relative popularity rank among entities."@en .
+
+# ═══════════════════════════════════════════════════════════════════════════
+# DIMENSION 17: COMPLIANCE CONTEXT — Policy
+# Regulatory metadata
+# ═══════════════════════════════════════════════════════════════════════════
+
+sa:ComplianceContext a owl:Class ;
+    rdfs:label "Compliance Context"@en ;
+    rdfs:comment "Regulatory metadata. Makes compliance computable."@en .
+
+sa:regulations a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:string ;
+    rdfs:label "regulations"@en ;
+    rdfs:comment "JSON array of applicable regulations (GDPR, HIPAA, SOX, etc.)."@en .
+
+sa:gdprRelevant a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:boolean ;
+    rdfs:label "GDPR relevant"@en ;
+    rdfs:comment "Whether this entity is subject to GDPR."@en .
+
+sa:hipaaRelevant a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:boolean ;
+    rdfs:label "HIPAA relevant"@en ;
+    rdfs:comment "Whether this entity is subject to HIPAA."@en .
+
+sa:piiContained a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:boolean ;
+    rdfs:label "PII contained"@en ;
+    rdfs:comment "Whether this entity contains personally identifiable information."@en .
+
+sa:retentionPolicy a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:string ;
+    rdfs:label "retention policy"@en ;
+    rdfs:comment "Data retention policy: indefinite, 1year, 3years, 7years, etc."@en .
+
+sa:retentionExpiresAt a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "retention expires at"@en ;
+    rdfs:comment "When the retention period expires."@en .
+
+sa:auditRequired a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:boolean ;
+    rdfs:label "audit required"@en ;
+    rdfs:comment "Whether this entity requires audit logging."@en .
+
+sa:dataClassification a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:string ;
+    rdfs:label "data classification"@en ;
+    rdfs:comment "Classification: public, internal, confidential, secret, top_secret."@en .
+
+sa:consentRequired a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:boolean ;
+    rdfs:label "consent required"@en ;
+    rdfs:comment "Whether user consent is required to use this data."@en .
+
+sa:consentObtained a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:boolean ;
+    rdfs:label "consent obtained"@en ;
+    rdfs:comment "Whether required consent has been obtained."@en .
+
+# ═══════════════════════════════════════════════════════════════════════════
+# DIMENSION 18: LOCALE CONTEXT — Cultural
+# Language and cultural norms
+# ═══════════════════════════════════════════════════════════════════════════
+
+sa:LocaleContext a owl:Class ;
+    rdfs:label "Locale Context"@en ;
+    rdfs:comment "Language and cultural norms. Critical for international and multi-cultural systems."@en .
+
+sa:locale a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:string ;
+    rdfs:label "locale"@en ;
+    rdfs:comment "Locale code (e.g., en-US, de-DE, ja-JP)."@en .
+
+sa:language a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:string ;
+    rdfs:label "language"@en ;
+    rdfs:comment "ISO 639-1 language code (e.g., en, de, ja)."@en .
+
+sa:region a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:string ;
+    rdfs:label "region"@en ;
+    rdfs:comment "ISO 3166-1 country/region code (e.g., US, DE, JP)."@en .
+
+sa:timezone a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:string ;
+    rdfs:label "timezone"@en ;
+    rdfs:comment "IANA timezone (e.g., America/New_York, Europe/Berlin)."@en .
+
+sa:currency a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:string ;
+    rdfs:label "currency"@en ;
+    rdfs:comment "ISO 4217 currency code (e.g., USD, EUR, JPY)."@en .
+
+sa:legalSystem a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:string ;
+    rdfs:label "legal system"@en ;
+    rdfs:comment "Applicable legal system: common_law, civil_law, religious_law, mixed."@en .
+
+sa:businessConventions a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:string ;
+    rdfs:label "business conventions"@en ;
+    rdfs:comment "Applicable business conventions or standards."@en .
+
+sa:culturalNotes a owl:DatatypeProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range xsd:string ;
+    rdfs:label "cultural notes"@en ;
+    rdfs:comment "Cultural considerations or notes."@en .
+
+# ═══════════════════════════════════════════════════════════════════════════
+# REASONING TRACES (for Explainability)
+# ═══════════════════════════════════════════════════════════════════════════
+
+sa:ReasoningTrace a owl:Class ;
+    rdfs:label "Reasoning Trace"@en ;
+    rdfs:comment "Captures the reasoning path for explainability. Creates auditable decision trails."@en .
+
+sa:ReasoningStep a owl:Class ;
+    rdfs:label "Reasoning Step"@en ;
+    rdfs:comment "A single step in a reasoning trace."@en .
+
+sa:hasReasoningTrace a owl:ObjectProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range sa:ReasoningTrace ;
+    rdfs:label "has reasoning trace"@en ;
+    rdfs:comment "Links an entity to a reasoning trace that led to it."@en .
+
+sa:hasReasoningStep a owl:ObjectProperty ;
+    rdfs:domain sa:ReasoningTrace ;
+    rdfs:range sa:ReasoningStep ;
+    rdfs:label "has reasoning step"@en ;
+    rdfs:comment "Links a trace to its steps."@en .
+
+sa:stepOrder a owl:DatatypeProperty ;
+    rdfs:domain sa:ReasoningStep ;
+    rdfs:range xsd:integer ;
+    rdfs:label "step order"@en ;
+    rdfs:comment "Order of this step in the reasoning trace."@en .
+
+sa:stepDescription a owl:DatatypeProperty ;
+    rdfs:domain sa:ReasoningStep ;
+    rdfs:range xsd:string ;
+    rdfs:label "step description"@en ;
+    rdfs:comment "Human-readable description of this reasoning step."@en .
+
+sa:usedRelationship a owl:ObjectProperty ;
+    rdfs:domain sa:ReasoningStep ;
+    rdfs:range sa:Relationship ;
+    rdfs:label "used relationship"@en ;
+    rdfs:comment "Relationship used in this reasoning step."@en .
+
+sa:stepConfidence a owl:DatatypeProperty ;
+    rdfs:domain sa:ReasoningStep ;
+    rdfs:range xsd:float ;
+    rdfs:label "step confidence"@en ;
+    rdfs:comment "Confidence in this reasoning step."@en .
+
+# ═══════════════════════════════════════════════════════════════════════════
+# CONTEXT GRAPH METADATA
+# ═══════════════════════════════════════════════════════════════════════════
+
+sa:graphId a owl:DatatypeProperty ;
+    rdfs:domain sa:ContextGraph ;
+    rdfs:range xsd:string ;
+    rdfs:label "graph ID"@en ;
+    rdfs:comment "Unique identifier for the context graph."@en .
+
+sa:graphName a owl:DatatypeProperty ;
+    rdfs:domain sa:ContextGraph ;
+    rdfs:range xsd:string ;
+    rdfs:label "graph name"@en ;
+    rdfs:comment "Human-readable name for the context graph."@en .
+
+sa:graphDescription a owl:DatatypeProperty ;
+    rdfs:domain sa:ContextGraph ;
+    rdfs:range xsd:string ;
+    rdfs:label "graph description"@en ;
+    rdfs:comment "Description of the context graph."@en .
+
+sa:belongsToGraph a owl:ObjectProperty ;
+    rdfs:domain sa:Entity ;
+    rdfs:range sa:ContextGraph ;
+    rdfs:label "belongs to graph"@en ;
+    rdfs:comment "Links an entity to its context graph."@en .
+
+sa:graphCreatedAt a owl:DatatypeProperty ;
+    rdfs:domain sa:ContextGraph ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "graph created at"@en ;
+    rdfs:comment "When the context graph was created."@en .
+
+sa:graphOwner a owl:ObjectProperty ;
+    rdfs:domain sa:ContextGraph ;
+    rdfs:range prov:Agent ;
+    rdfs:label "graph owner"@en ;
+    rdfs:comment "Owner of the context graph."@en .
+

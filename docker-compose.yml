@@ -1,0 +1,58 @@
+services:
+  fuseki:
+    image: stain/jena-fuseki:latest
+    ports:
+      - "127.0.0.1:3030:3030"
+    environment:
+      ADMIN_PASSWORD: ${FUSEKI_PASSWORD:-local-dev-only-change-me}
+    volumes:
+      - fuseki_data:/fuseki
+      - ./fuseki/config:/fuseki/configuration:ro
+    restart: unless-stopped
+
+  fuseki-init:
+    image: curlimages/curl:8.12.1
+    depends_on:
+      - fuseki
+    environment:
+      FUSEKI_URL: http://fuseki:3030
+      FUSEKI_USER: ${FUSEKI_USER:-admin}
+      FUSEKI_PASSWORD: ${FUSEKI_PASSWORD:-local-dev-only-change-me}
+    volumes:
+      - ./fuseki/ontologies:/ontology:ro
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        curl --fail --silent --show-error --retry 60 --retry-connrefused --retry-delay 2 --retry-max-time 120 \
+          --user "$$FUSEKI_USER:$$FUSEKI_PASSWORD" "$$FUSEKI_URL/$$/ping" >/dev/null
+        curl --fail --silent --show-error \
+          --user "$$FUSEKI_USER:$$FUSEKI_PASSWORD" \
+          -X POST -H "Content-Type: text/turtle" \
+          --data-binary @/ontology/sandarbha.ttl "$$FUSEKI_URL/sandarbha/data?default"
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "127.0.0.1:${SANDARBHA_PORT:-5000}:5000"
+    environment:
+      FUSEKI_URL: http://fuseki:3030
+      FUSEKI_DATASET: sandarbha
+      FUSEKI_USER: ${FUSEKI_USER:-admin}
+      FUSEKI_PASSWORD: ${FUSEKI_PASSWORD:-local-dev-only-change-me}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_CHAT_MODEL: ${OPENAI_CHAT_MODEL:-gpt-4o}
+      OPENAI_EMBEDDING_MODEL: ${OPENAI_EMBEDDING_MODEL:-text-embedding-ada-002}
+      SANDARBHA_HOST: 0.0.0.0
+      SANDARBHA_PORT: 5000
+      FLASK_DEBUG: ${FLASK_DEBUG:-0}
+    depends_on:
+      fuseki-init:
+        condition: service_completed_successfully
+    volumes:
+      - .:/app
+    restart: unless-stopped
+
+volumes:
+  fuseki_data:

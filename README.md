@@ -1,0 +1,155 @@
+# Sandarbha Light
+
+A lightweight context-graph SDK and local REST API for development and testing.
+It includes entity, reified relationship, named graph, SPARQL query, and LLM
+reasoning services backed by Apache Jena Fuseki. It does not include
+authentication, PostgreSQL, Redis, or Kafka.
+
+## Setup
+
+```bash
+cp .env.example .env
+# Optionally set OPENAI_API_KEY in .env to enable LLM answers.
+docker compose up -d --build
+
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements-dev.txt
+```
+
+The SDK reads Fuseki settings from `.env`. To use a non-default configuration,
+pass a `SandarbhaConfig` or provide `fuseki_url` and `dataset` to `Sandarbha`.
+The REST API is available at `http://localhost:5000`; Fuseki is at
+`http://localhost:3030`.
+Compose starts Fuseki using `fuseki/config/sandarbha.ttl` and loads
+`fuseki/ontologies/sandarbha.ttl` into the dataset's default graph. The loader
+runs on each Compose startup; re-uploading the ontology is safe because RDF
+graphs contain sets of triples.
+
+## Example
+
+Run from this directory:
+
+```python
+from src import Sandarbha
+
+sb = Sandarbha()
+print("Fuseki connected:", sb.is_connected)
+
+entity = sb.entities.create_entity({
+    "name": "Acme",
+    "entityType": "Organization",
+})
+print(entity["uri"])
+```
+
+Relationship and graph operations are available on `sb.relationships` and
+`sb.graphs`; read queries are available on `sb.query`.
+The SDK also exposes `sb.dependencies`, `sb.confidence`, `sb.access`,
+`sb.intent`, and `sb.provenance`. Graph intelligence helpers are available as
+`sb.entity_resolution`, `sb.conflicts`, and `sb.retrieval`.
+
+### Entity resolution, conflicts, and multi-hop retrieval
+
+Entity resolution returns same-type entities with similar names as ranked
+suggestions; it never merges entities automatically. Conflict detection reports
+candidate pairs where the same subject and predicate have different objects.
+These are heuristic candidates, not proof of a contradiction (for example,
+the claims may be valid at different times).
+
+```python
+candidates = sb.entity_resolution.find_candidates("acme", threshold=0.85)
+conflicts = sb.conflicts.detect_conflicts(entity_id="acme")
+neighborhood = sb.retrieval.get_neighborhood(
+    "http://sandarbha.io/entity/acme",
+    depth=2,
+)
+```
+
+Retrieval traverses relationships in either direction, defaults to one hop,
+and accepts a maximum depth of five hops. The service allows a maximum result
+limit of 1,000 relationships; the API defaults to 100.
+
+### Intent and provenance
+
+```python
+source_uri = sb.provenance.add_source(
+    name="Supplier Registry",
+    source_type="official",
+    url="https://example.org/registry",
+    reliability=0.98,
+)
+
+entity = sb.entities.create_entity({
+    "name": "Acme Supplies",
+    "entityType": "Organization",
+    "provenance": {"sourceUri": source_uri},
+    "intent": {
+        "intent": "supplier risk assessment",
+        "goal": "evaluate supply-chain exposure",
+        "taskType": "risk_assessment",
+    },
+})
+```
+
+Intent and provenance can also be added to existing graph data using
+`sb.intent.set_intent(...)`, `sb.provenance.link_to_source(...)`, and
+`sb.provenance.set_extraction_metadata(...)`. Stored entity intent is included
+in the reasoning context; linked source reliability is included through
+provenance enrichment.
+
+To scope graph operations to a tenant named graph:
+
+```python
+sb = Sandarbha(tenant_id="local-dev")
+```
+
+## REST endpoints
+
+- `GET /health` and `GET /health/fuseki`
+- `GET|POST /api/entities`; `GET|DELETE /api/entities/{id}`
+- `GET /api/entities/{id}/resolution-candidates`
+- `GET /api/conflicts` (optionally filtered by `entity_id`)
+- `PUT /api/entities/{id}/intent`
+- `GET|POST /api/relationships`; `GET|PATCH|DELETE /api/relationships/{id}`
+- `GET|POST /api/graphs`; `GET|DELETE /api/graphs/{id}`
+- `POST /api/provenance/sources`, `/api/provenance/links`, `/api/provenance/extraction`
+- `POST /api/query` (SELECT and ASK only)
+- `POST /api/reasoning/ask`
+- `GET /api/reasoning/neighborhood/{entity-uri}`
+- `GET /api/retrieval/neighborhood/{entity-uri}?depth=2&limit=100`
+- `GET /api/reasoning/trace/{trace-id}`
+
+Example reasoning request:
+
+```bash
+curl -X POST http://localhost:5000/api/reasoning/ask \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "question": "What is Acme connected to?",
+    "entities": ["http://sandarbha.io/entity/acme"],
+    "retrieval_depth": 2,
+    "record_trace": false
+  }'
+```
+
+Reasoning needs `OPENAI_API_KEY`; without it, graph CRUD and neighborhood
+retrieval remain available, while `/api/reasoning/ask` returns an error.
+
+## Notebooks
+
+The `notebooks/` directory contains five graph and reasoning examples adapted
+to import the SDK from `src`. See [notebooks/README.md](notebooks/README.md) for
+setup and execution guidance. The Kafka/AML streaming notebook is not included:
+that pipeline is outside this lightweight project's scope.
+
+## Tests
+
+```bash
+pytest
+```
+
+This API intentionally has no authentication and is for local development and
+testing only. Do not expose it to untrusted networks or use it with sensitive
+data without adding authentication, authorization, and production deployment
+controls.

@@ -92,6 +92,28 @@ matches, and no entities are merged. Detection is bounded by default to 10,000
 entities and 50,000 relationships; exceeding either limit returns an error
 rather than a partial result.
 
+### Evaluating entity-resolution scores
+
+When you have reviewed match/non-match pairs, create a local CSV template:
+
+```bash
+python -m scripts.evaluate_entity_resolution \
+  --create-template entity-pairs.csv
+```
+
+Fill in `left_name`, `right_name`, and `is_match` (`true` or `false`).
+Entity IDs and descriptions are optional; descriptions are compared only when
+both are present. Then evaluate the labeled pairs:
+
+```bash
+python -m scripts.evaluate_entity_resolution --input entity-pairs.csv
+```
+
+The report compares precision, recall, and F1 across name/description weights
+and thresholds, with per-pair component scores. Results are exploratory and do
+not change production ranking. Use representative labeled data and validate
+any chosen weights on held-out pairs before applying them.
+
 ### Intent and provenance
 
 ```python

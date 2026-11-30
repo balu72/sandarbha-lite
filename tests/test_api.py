@@ -97,6 +97,35 @@ def test_new_graph_intelligence_routes_return_candidate_results():
     )
 
 
+def test_community_detection_route_passes_parameters_to_service():
+    sdk = Mock()
+    sdk.communities.detect_communities.return_value = {"communities": []}
+    client = create_app(sdk=sdk).test_client()
+
+    response = client.post(
+        "/api/communities/detect",
+        json={"resolution": 0.5, "max_depth": 1, "seed": 12},
+    )
+
+    assert response.status_code == 200
+    assert response.get_json() == {"communities": []}
+    sdk.communities.detect_communities.assert_called_once_with(
+        resolution=0.5,
+        max_depth=1,
+        seed=12,
+    )
+
+
+def test_community_detection_route_requires_an_object_body():
+    sdk = Mock()
+    client = create_app(sdk=sdk).test_client()
+
+    response = client.post("/api/communities/detect", json=[])
+
+    assert response.status_code == 400
+    sdk.communities.detect_communities.assert_not_called()
+
+
 def test_retrieval_route_rejects_depth_outside_supported_range():
     sdk = Mock()
     client = create_app(sdk=sdk).test_client()

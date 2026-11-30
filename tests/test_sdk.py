@@ -16,6 +16,7 @@ def test_sdk_wires_graph_services_without_connecting():
     assert sb.client.graph_uri == "http://sandarbha.io/tenants/tenant-123"
     assert sb.entities.client is sb.client
     assert sb.relationships.client is sb.client
+    assert sb.communities.client is sb.client
     assert sb.graphs.client is sb.client
     assert sb.query.client is sb.client
     assert sb.reasoning.client is sb.client

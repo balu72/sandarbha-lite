@@ -47,7 +47,7 @@ Relationship and graph operations are available on `sb.relationships` and
 `sb.graphs`; read queries are available on `sb.query`.
 The SDK also exposes `sb.dependencies`, `sb.confidence`, `sb.access`,
 `sb.intent`, and `sb.provenance`. Graph intelligence helpers are available as
-`sb.entity_resolution`, `sb.conflicts`, and `sb.retrieval`.
+`sb.entity_resolution`, `sb.communities`, `sb.conflicts`, and `sb.retrieval`.
 
 ### Entity resolution, conflicts, and multi-hop retrieval
 
@@ -59,6 +59,11 @@ the claims may be valid at different times).
 
 ```python
 candidates = sb.entity_resolution.find_candidates("acme", threshold=0.85)
+communities = sb.communities.detect_communities(
+    resolution=1.0,
+    max_depth=2,
+    seed=0,
+)
 conflicts = sb.conflicts.detect_conflicts(entity_id="acme")
 neighborhood = sb.retrieval.get_neighborhood(
     "http://sandarbha.io/entity/acme",
@@ -69,6 +74,14 @@ neighborhood = sb.retrieval.get_neighborhood(
 Retrieval traverses relationships in either direction, defaults to one hop,
 and accepts a maximum depth of five hops. The service allows a maximum result
 limit of 1,000 relationships; the API defaults to 100.
+
+Community detection creates a weighted, undirected projection of reified
+relationships and applies Leiden with CPM. Larger communities are recursively
+refined at increasing resolution. The result includes parent-child community
+IDs and isolated entities; communities are structural groupings, not duplicate
+matches, and no entities are merged. Detection is bounded by default to 10,000
+entities and 50,000 relationships; exceeding either limit returns an error
+rather than a partial result.
 
 ### Intent and provenance
 
@@ -109,6 +122,7 @@ sb = Sandarbha(tenant_id="local-dev")
 - `GET /health` and `GET /health/fuseki`
 - `GET|POST /api/entities`; `GET|DELETE /api/entities/{id}`
 - `GET /api/entities/{id}/resolution-candidates`
+- `POST /api/communities/detect`
 - `GET /api/conflicts` (optionally filtered by `entity_id`)
 - `PUT /api/entities/{id}/intent`
 - `GET|POST /api/relationships`; `GET|PATCH|DELETE /api/relationships/{id}`

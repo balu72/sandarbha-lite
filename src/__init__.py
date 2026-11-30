@@ -6,6 +6,7 @@ from .core_services.entity_service import EntityService
 from .core_services.explainability_service import ExplainabilityService
 from .core_services.access_service import AccessService
 from .core_services.confidence_service import ConfidenceService
+from .core_services.community_detection_service import CommunityDetectionService
 from .core_services.conflict_detection_service import ConflictDetectionService
 from .core_services.dependency_service import DependencyService
 from .core_services.entity_resolution_service import EntityResolutionService
@@ -50,6 +51,7 @@ class Sandarbha:
         self.entities = EntityService(self.client)
         self.relationships = RelationshipService(self.client)
         self.entity_resolution = EntityResolutionService(self.client)
+        self.communities = CommunityDetectionService(self.client)
         self.conflicts = ConflictDetectionService(self.client)
         self.retrieval = RetrievalService(self.client)
         self.graphs = GraphService(self.client)

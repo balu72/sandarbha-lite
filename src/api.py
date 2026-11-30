@@ -119,6 +119,31 @@ def create_app(sdk: Optional[Sandarbha] = None) -> Flask:
         except Exception as error:
             return fail(error)
 
+    @app.post("/api/communities/detect")
+    def detect_communities():
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            return jsonify({"error": "JSON object body required"}), 400
+        parameter_names = {
+            "resolution",
+            "refinement_factor",
+            "max_depth",
+            "min_community_size",
+            "seed",
+            "max_entities",
+            "max_relationships",
+        }
+        parameters = {
+            name: data[name] for name in parameter_names if name in data
+        }
+        try:
+            result = get_sdk().communities.detect_communities(**parameters)
+            return jsonify(result)
+        except ValueError as error:
+            return jsonify({"error": str(error)}), 400
+        except Exception as error:
+            return fail(error)
+
     @app.get("/api/conflicts")
     def detect_conflicts():
         raw_limit = request.args.get("limit", "100")

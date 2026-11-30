@@ -56,6 +56,9 @@ suggestions; it never merges entities automatically. Conflict detection reports
 candidate pairs where the same subject and predicate have different objects.
 These are heuristic candidates, not proof of a contradiction (for example,
 the claims may be valid at different times).
+Name matching applies Unicode compatibility normalization, accent folding, and
+token-order-independent similarity; review suggestions before treating them as
+identity matches.
 Entity resolution checks multiple names and pages candidate rows
 deterministically. Its default scan budget is 10,000 rows; pass `scan_limit` to
 raise it up to 100,000. Exceeding the budget returns an error instead of

@@ -122,6 +122,41 @@ def test_entity_resolution_pages_all_names_and_keeps_best_name_match():
     assert "STR(?candidate) >" in client.query.call_args_list[2].args[0]
 
 
+@pytest.mark.parametrize(
+    ("source_name", "candidate_name"),
+    [
+        ("José Álvarez", "Alvarez, Jose"),
+        ("ＡＣＭＥ, Inc.", "Acme Inc"),
+    ],
+)
+def test_entity_resolution_matches_unicode_and_reordered_name_tokens(
+    source_name,
+    candidate_name,
+):
+    client = Mock()
+    client.config = SandarbhaConfig()
+    source = {"results": {"bindings": [{
+        "name": _binding(source_name, "literal"),
+        "type": _binding("Organization", "literal"),
+    }]}}
+    candidates = {"results": {"bindings": [{
+        "candidate": _binding("http://sandarbha.io/entity/candidate"),
+        "name": _binding(candidate_name, "literal"),
+        "type": _binding("Organization", "literal"),
+    }]}}
+    client.query.side_effect = lambda query: (
+        source if "SELECT DISTINCT ?name ?type" in query else candidates
+    )
+    client._escape.side_effect = lambda value: value
+
+    results = EntityResolutionService(client).find_candidates(
+        "source", threshold=0.99
+    )
+
+    assert len(results) == 1
+    assert results[0]["match_score"] == 1.0
+
+
 def test_entity_resolution_rejects_invalid_input_before_querying():
     client = Mock()
     client.config = SandarbhaConfig()

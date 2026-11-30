@@ -1,6 +1,7 @@
 """Suggest possible duplicate entities based on normalized name similarity."""
 
 import re
+import unicodedata
 from difflib import SequenceMatcher
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -19,7 +20,39 @@ class EntityResolutionService:
 
     @staticmethod
     def _normalize_name(name: str) -> str:
-        return "".join(character for character in name.casefold() if character.isalnum())
+        normalized = unicodedata.normalize(
+            "NFKD",
+            unicodedata.normalize("NFKC", name).casefold(),
+        )
+        tokens = []
+        token = []
+        for character in normalized:
+            if unicodedata.combining(character):
+                continue
+            if character.isalnum():
+                token.append(character)
+            elif token:
+                tokens.append("".join(token))
+                token = []
+        if token:
+            tokens.append("".join(token))
+        return " ".join(tokens)
+
+    @staticmethod
+    def _name_similarity(left: str, right: str) -> float:
+        left_tokens = left.split()
+        right_tokens = right.split()
+        character_score = SequenceMatcher(
+            None,
+            "".join(left_tokens),
+            "".join(right_tokens),
+        ).ratio()
+        token_order_independent_score = SequenceMatcher(
+            None,
+            " ".join(sorted(left_tokens)),
+            " ".join(sorted(right_tokens)),
+        ).ratio()
+        return max(character_score, token_order_independent_score)
 
     def find_candidates(
         self,
@@ -97,7 +130,7 @@ class EntityResolutionService:
                 if not candidate_normalized:
                     continue
                 score = max(
-                    SequenceMatcher(None, source_name, candidate_normalized).ratio()
+                    self._name_similarity(source_name, candidate_normalized)
                     for source_name in source_names
                 )
                 if score < threshold:

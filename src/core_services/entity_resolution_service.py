@@ -2,13 +2,16 @@
 
 import re
 from difflib import SequenceMatcher
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional, Tuple
 
 from ..infrastructure.client import FusekiClient
 
 
 class EntityResolutionService:
     """Find same-type entities with similar names; never merges automatically."""
+
+    CANDIDATE_PAGE_SIZE = 500
+    MAX_SCAN_LIMIT = 100_000
 
     def __init__(self, client: FusekiClient):
         self.client = client
@@ -23,6 +26,7 @@ class EntityResolutionService:
         entity_id: str,
         threshold: float = 0.85,
         limit: int = 20,
+        scan_limit: int = 10_000,
     ) -> List[Dict[str, Any]]:
         """Return potential same-type duplicates ranked by name similarity."""
         if not isinstance(entity_id, str) or not re.fullmatch(
@@ -41,50 +45,155 @@ class EntityResolutionService:
             or not 1 <= limit <= 100
         ):
             raise ValueError("limit must be between 1 and 100")
+        if (
+            isinstance(scan_limit, bool)
+            or not isinstance(scan_limit, int)
+            or not 1 <= scan_limit <= self.MAX_SCAN_LIMIT
+        ):
+            raise ValueError(
+                f"scan_limit must be between 1 and {self.MAX_SCAN_LIMIT}"
+            )
 
         entity_uri = f"{self.config.entity_prefix}{entity_id}"
-        entity = self.client.get_entity(entity_uri)
-        name = entity.get("name", "")
-        entity_type = entity.get("entityType", "")
-        normalized_name = self._normalize_name(name)
-        if not normalized_name or not entity_type:
+        source_data = self._get_match_data(entity_uri)
+        source_names = set()
+        for binding in source_data:
+            normalized_name = self._normalize_name(binding["name"]["value"])
+            if normalized_name:
+                source_names.add(normalized_name)
+        entity_types = sorted({
+            binding["type"]["value"] for binding in source_data
+        })
+        if not source_names or not entity_types:
             return []
 
+        candidates: Dict[str, Dict[str, Any]] = {}
+        cursor = None
+        scanned = 0
+        while True:
+            page_limit = min(
+                self.CANDIDATE_PAGE_SIZE,
+                scan_limit - scanned + 1,
+            )
+            bindings = self._get_candidate_page(
+                entity_uri,
+                entity_types,
+                cursor,
+                page_limit,
+            )
+            if scanned + len(bindings) > scan_limit:
+                raise ValueError(
+                    "candidate scan exceeds scan_limit "
+                    f"({scan_limit}); increase the limit"
+                )
+            if not bindings:
+                break
+
+            for binding in bindings:
+                candidate_uri = binding["candidate"]["value"]
+                candidate_name = binding["name"]["value"]
+                candidate_type = binding["type"]["value"]
+                candidate_normalized = self._normalize_name(candidate_name)
+                if not candidate_normalized:
+                    continue
+                score = max(
+                    SequenceMatcher(None, source_name, candidate_normalized).ratio()
+                    for source_name in source_names
+                )
+                if score < threshold:
+                    continue
+
+                candidate = candidates.get(candidate_uri)
+                match_key = (candidate_name, candidate_type)
+                if (
+                    candidate is None
+                    or score > candidate["match_score"]
+                    or (
+                        score == candidate["match_score"]
+                        and match_key < (candidate["name"], candidate["entityType"])
+                    )
+                ):
+                    candidates[candidate_uri] = {
+                        "uri": candidate_uri,
+                        "name": candidate_name,
+                        "entityType": candidate_type,
+                        "match_score": score,
+                        "match_reason": "normalized_name_similarity",
+                    }
+
+            scanned += len(bindings)
+            last = bindings[-1]
+            cursor = (
+                last["candidate"]["value"],
+                last["name"]["value"],
+                last["type"]["value"],
+            )
+            if len(bindings) < page_limit:
+                break
+
+        ranked = sorted(
+            candidates.values(),
+            key=lambda candidate: (-candidate["match_score"], candidate["uri"]),
+        )
+        for candidate in ranked:
+            candidate["match_score"] = round(candidate["match_score"], 4)
+        return ranked[:limit]
+
+    def _get_match_data(self, entity_uri: str) -> List[Dict[str, Any]]:
+        query = f"""
+            SELECT DISTINCT ?name ?type
+            WHERE {{
+                <{entity_uri}> sa:name ?name ;
+                               sa:entityType ?type .
+            }}
+            ORDER BY STR(?type) STR(?name)
+        """
+        return self._bindings(self.client.query(query))
+
+    def _get_candidate_page(
+        self,
+        entity_uri: str,
+        entity_types: List[str],
+        cursor: Optional[Tuple[str, str, str]],
+        limit: int,
+    ) -> List[Dict[str, Any]]:
+        type_values = " ".join(
+            f'"{self.client._escape(entity_type)}"'
+            for entity_type in entity_types
+        )
+        cursor_filter = ""
+        if cursor is not None:
+            candidate_uri, name, entity_type = (
+                self.client._escape(value) for value in cursor
+            )
+            cursor_filter = f"""
+                FILTER(
+                    STR(?candidate) > "{candidate_uri}" ||
+                    (
+                        STR(?candidate) = "{candidate_uri}" &&
+                        STR(?name) > "{name}"
+                    ) ||
+                    (
+                        STR(?candidate) = "{candidate_uri}" &&
+                        STR(?name) = "{name}" &&
+                        STR(?type) > "{entity_type}"
+                    )
+                )
+            """
         query = f"""
             SELECT DISTINCT ?candidate ?name ?type
             WHERE {{
                 ?candidate sa:name ?name ;
                            sa:entityType ?type .
                 FILTER(?candidate != <{entity_uri}>)
-                FILTER(?type = "{self.client._escape(entity_type)}")
+                VALUES ?type {{ {type_values} }}
+                {cursor_filter}
             }}
-            LIMIT 1000
+            ORDER BY STR(?candidate) STR(?name) STR(?type)
+            LIMIT {limit}
         """
-        results = self.client.query(query)
+        return self._bindings(self.client.query(query))
 
-        candidates = []
-        seen = set()
-        for binding in results.get("results", {}).get("bindings", []):
-            candidate_uri = binding["candidate"]["value"]
-            candidate_name = binding["name"]["value"]
-            if candidate_uri in seen:
-                continue
-            seen.add(candidate_uri)
-
-            candidate_normalized = self._normalize_name(candidate_name)
-            if not candidate_normalized:
-                continue
-            score = SequenceMatcher(
-                None, normalized_name, candidate_normalized
-            ).ratio()
-            if score >= threshold:
-                candidates.append({
-                    "uri": candidate_uri,
-                    "name": candidate_name,
-                    "entityType": binding["type"]["value"],
-                    "match_score": round(score, 4),
-                    "match_reason": "normalized_name_similarity",
-                })
-
-        candidates.sort(key=lambda candidate: candidate["match_score"], reverse=True)
-        return candidates[:limit]
+    @staticmethod
+    def _bindings(result: Dict[str, Any]) -> List[Dict[str, Any]]:
+        return result.get("results", {}).get("bindings", [])

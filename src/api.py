@@ -96,18 +96,29 @@ def create_app(sdk: Optional[Sandarbha] = None) -> Flask:
     def find_entity_resolution_candidates(entity_id: str):
         raw_threshold = request.args.get("threshold", "0.85")
         raw_limit = request.args.get("limit", "20")
+        raw_scan_limit = request.args.get("scan_limit", "10000")
         try:
             threshold = float(raw_threshold)
             limit = int(raw_limit)
+            scan_limit = int(raw_scan_limit)
         except ValueError:
-            return jsonify({"error": "threshold and limit must be numeric"}), 400
+            return jsonify({
+                "error": "threshold, limit, and scan_limit must be numeric"
+            }), 400
         if not 0 <= threshold <= 1:
             return jsonify({"error": "threshold must be between 0 and 1"}), 400
         if not 1 <= limit <= 100:
             return jsonify({"error": "limit must be between 1 and 100"}), 400
+        if not 1 <= scan_limit <= 100000:
+            return jsonify({
+                "error": "scan_limit must be between 1 and 100000"
+            }), 400
         try:
             candidates = get_sdk().entity_resolution.find_candidates(
-                entity_id, threshold=threshold, limit=limit
+                entity_id,
+                threshold=threshold,
+                limit=limit,
+                scan_limit=scan_limit,
             )
             return jsonify({
                 "candidate_only": True,

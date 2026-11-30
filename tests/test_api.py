@@ -89,7 +89,7 @@ def test_new_graph_intelligence_routes_return_candidate_results():
     assert conflicts.get_json()["candidate_only"] is True
     assert neighborhood.status_code == 200
     sdk.entity_resolution.find_candidates.assert_called_once_with(
-        "acme", threshold=0.85, limit=20
+        "acme", threshold=0.85, limit=20, scan_limit=10000
     )
     sdk.conflicts.detect_conflicts.assert_called_once_with(entity_id="acme", limit=100)
     sdk.retrieval.get_neighborhood.assert_called_once_with(
@@ -124,6 +124,18 @@ def test_community_detection_route_requires_an_object_body():
 
     assert response.status_code == 400
     sdk.communities.detect_communities.assert_not_called()
+
+
+def test_resolution_candidates_route_rejects_scan_limit_overflow():
+    sdk = Mock()
+    client = create_app(sdk=sdk).test_client()
+
+    response = client.get(
+        "/api/entities/acme/resolution-candidates?scan_limit=100001"
+    )
+
+    assert response.status_code == 400
+    sdk.entity_resolution.find_candidates.assert_not_called()
 
 
 def test_retrieval_route_rejects_depth_outside_supported_range():

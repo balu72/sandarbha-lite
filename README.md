@@ -56,6 +56,10 @@ suggestions; it never merges entities automatically. Conflict detection reports
 candidate pairs where the same subject and predicate have different objects.
 These are heuristic candidates, not proof of a contradiction (for example,
 the claims may be valid at different times).
+Entity resolution checks multiple names and pages candidate rows
+deterministically. Its default scan budget is 10,000 rows; pass `scan_limit` to
+raise it up to 100,000. Exceeding the budget returns an error instead of
+silently returning an incomplete candidate list.
 
 ```python
 candidates = sb.entity_resolution.find_candidates("acme", threshold=0.85)
@@ -122,6 +126,7 @@ sb = Sandarbha(tenant_id="local-dev")
 - `GET /health` and `GET /health/fuseki`
 - `GET|POST /api/entities`; `GET|DELETE /api/entities/{id}`
 - `GET /api/entities/{id}/resolution-candidates`
+  (optional `threshold`, `limit`, and `scan_limit` query parameters)
 - `POST /api/communities/detect`
 - `GET /api/conflicts` (optionally filtered by `entity_id`)
 - `PUT /api/entities/{id}/intent`

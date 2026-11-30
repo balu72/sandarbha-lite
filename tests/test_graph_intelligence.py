@@ -24,8 +24,13 @@ def _relationship(rel, subject, predicate, obj):
 def test_entity_resolution_ranks_same_type_name_matches_without_merging():
     client = Mock()
     client.config = SandarbhaConfig()
-    client.get_entity.return_value = {"name": "Acme, Inc.", "entityType": "Organization"}
-    client.query.return_value = {"results": {"bindings": [
+    source = {"results": {"bindings": [
+        {
+            "name": _binding("Acme, Inc.", "literal"),
+            "type": _binding("Organization", "literal"),
+        },
+    ]}}
+    candidates = {"results": {"bindings": [
         {
             "candidate": _binding("http://sandarbha.io/entity/exact"),
             "name": _binding("ACME Inc", "literal"),
@@ -37,19 +42,84 @@ def test_entity_resolution_ranks_same_type_name_matches_without_merging():
             "type": _binding("Organization", "literal"),
         },
     ]}}
+    client.query.side_effect = lambda query: (
+        source if "SELECT DISTINCT ?name ?type" in query else candidates
+    )
     client._escape.side_effect = lambda value: value
 
-    candidates = EntityResolutionService(client).find_candidates(
+    results = EntityResolutionService(client).find_candidates(
         "acme", threshold=0.7
     )
 
-    assert [item["uri"] for item in candidates] == [
+    assert [item["uri"] for item in results] == [
         "http://sandarbha.io/entity/exact",
         "http://sandarbha.io/entity/similar",
     ]
-    assert candidates[0]["match_score"] == 1.0
-    assert candidates[0]["match_reason"] == "normalized_name_similarity"
+    assert results[0]["match_score"] == 1.0
+    assert results[0]["match_reason"] == "normalized_name_similarity"
+    client.get_entity.assert_not_called()
     client.update.assert_not_called()
+
+
+def test_entity_resolution_pages_all_names_and_keeps_best_name_match():
+    client = Mock()
+    client.config = SandarbhaConfig()
+    source = {"results": {"bindings": [
+        {
+            "name": _binding("Acme Holdings Group", "literal"),
+            "type": _binding("Organization", "literal"),
+        },
+        {
+            "name": _binding("Acme Incorporated", "literal"),
+            "type": _binding("Organization", "literal"),
+        },
+    ]}}
+
+    def candidate(uri, name):
+        return {
+            "candidate": _binding(f"http://sandarbha.io/entity/{uri}"),
+            "name": _binding(name, "literal"),
+            "type": _binding("Organization", "literal"),
+        }
+
+    pages = [
+        {"results": {"bindings": [
+            candidate("a", "Acme Holding"),
+            candidate("a", "Acme Holdings"),
+        ]}},
+        {"results": {"bindings": [
+            candidate("a", "Acme Incorporated"),
+            candidate("b", "Acme Incorporated"),
+        ]}},
+        {"results": {"bindings": [
+            candidate("c", "Acme Holdings Group"),
+        ]}},
+    ]
+
+    def query_side_effect(query):
+        if "SELECT DISTINCT ?name ?type" in query:
+            return source
+        return pages.pop(0)
+
+    client.query.side_effect = query_side_effect
+    client._escape.side_effect = lambda value: value
+    service = EntityResolutionService(client)
+    service.CANDIDATE_PAGE_SIZE = 2
+
+    results = service.find_candidates("source", threshold=0.8)
+
+    assert [candidate["uri"] for candidate in results] == [
+        "http://sandarbha.io/entity/a",
+        "http://sandarbha.io/entity/b",
+        "http://sandarbha.io/entity/c",
+    ]
+    assert results[0]["name"] == "Acme Incorporated"
+    assert results[0]["match_score"] == 1.0
+    assert client.query.call_count == 4
+    assert "ORDER BY STR(?candidate) STR(?name) STR(?type)" in (
+        client.query.call_args_list[1].args[0]
+    )
+    assert "STR(?candidate) >" in client.query.call_args_list[2].args[0]
 
 
 def test_entity_resolution_rejects_invalid_input_before_querying():
@@ -61,7 +131,36 @@ def test_entity_resolution_rejects_invalid_input_before_querying():
         service.find_candidates("bad>id")
     with pytest.raises(ValueError, match="threshold"):
         service.find_candidates("valid-id", threshold=1.1)
+    with pytest.raises(ValueError, match="scan_limit"):
+        service.find_candidates("valid-id", scan_limit=100001)
     client.query.assert_not_called()
+
+
+def test_entity_resolution_errors_when_scan_limit_would_truncate_results():
+    client = Mock()
+    client.config = SandarbhaConfig()
+    client._escape.side_effect = lambda value: value
+    client.query.side_effect = [
+        {"results": {"bindings": [{
+            "name": _binding("Acme", "literal"),
+            "type": _binding("Organization", "literal"),
+        }]}},
+        {"results": {"bindings": [
+            {
+                "candidate": _binding("http://sandarbha.io/entity/a"),
+                "name": _binding("Acme", "literal"),
+                "type": _binding("Organization", "literal"),
+            },
+            {
+                "candidate": _binding("http://sandarbha.io/entity/b"),
+                "name": _binding("Acme", "literal"),
+                "type": _binding("Organization", "literal"),
+            },
+        ]}},
+    ]
+
+    with pytest.raises(ValueError, match="exceeds scan_limit"):
+        EntityResolutionService(client).find_candidates("source", scan_limit=1)
 
 
 def test_conflict_detection_returns_distinct_candidate_claim_pairs():

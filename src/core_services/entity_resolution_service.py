@@ -3,7 +3,7 @@
 import re
 import unicodedata
 from difflib import SequenceMatcher
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 from ..infrastructure.client import FusekiClient
 
@@ -170,18 +170,75 @@ class EntityResolutionService:
         )
         for candidate in ranked:
             candidate["match_score"] = round(candidate["match_score"], 4)
-        return ranked[:limit]
+        selected = ranked[:limit]
+        source_descriptions = {
+            self._normalize_name(binding["description"]["value"])
+            for binding in source_data
+            if binding.get("description")
+            and self._normalize_name(binding["description"]["value"])
+        }
+        candidate_descriptions = (
+            self._get_descriptions([candidate["uri"] for candidate in selected])
+            if source_descriptions and selected
+            else {}
+        )
+        for candidate in selected:
+            description_scores = [
+                self._description_similarity(source_description, candidate_description)
+                for source_description in source_descriptions
+                for candidate_description in candidate_descriptions.get(
+                    candidate["uri"], set()
+                )
+            ]
+            description_score = max(description_scores) if description_scores else None
+            candidate["match_evidence"] = {
+                "name_similarity": candidate["match_score"],
+                "description_similarity": (
+                    round(description_score, 4)
+                    if description_score is not None
+                    else None
+                ),
+            }
+        return selected
 
     def _get_match_data(self, entity_uri: str) -> List[Dict[str, Any]]:
         query = f"""
-            SELECT DISTINCT ?name ?type
+            SELECT DISTINCT ?name ?type ?description
             WHERE {{
                 <{entity_uri}> sa:name ?name ;
                                sa:entityType ?type .
+                OPTIONAL {{ <{entity_uri}> sa:description ?description }}
             }}
-            ORDER BY STR(?type) STR(?name)
+            ORDER BY STR(?type) STR(?name) STR(?description)
         """
         return self._bindings(self.client.query(query))
+
+    def _get_descriptions(self, candidate_uris: List[str]) -> Dict[str, Set[str]]:
+        candidate_values = " ".join(
+            f'"{self.client._escape(uri)}"' for uri in candidate_uris
+        )
+        query = f"""
+            SELECT DISTINCT ?candidate_uri ?description
+            WHERE {{
+                VALUES ?candidate_uri {{ {candidate_values} }}
+                ?candidate sa:description ?description .
+                FILTER(STR(?candidate) = ?candidate_uri)
+            }}
+        """
+        descriptions: Dict[str, Set[str]] = {}
+        for binding in self._bindings(self.client.query(query)):
+            descriptions.setdefault(
+                binding["candidate_uri"]["value"], set()
+            ).add(binding["description"]["value"])
+        return descriptions
+
+    @classmethod
+    def _description_similarity(cls, left: str, right: str) -> Optional[float]:
+        left_tokens = set(cls._normalize_name(left).split())
+        right_tokens = set(cls._normalize_name(right).split())
+        if not left_tokens or not right_tokens:
+            return None
+        return len(left_tokens & right_tokens) / len(left_tokens | right_tokens)
 
     def _get_candidate_page(
         self,

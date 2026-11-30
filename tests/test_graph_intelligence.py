@@ -157,6 +157,64 @@ def test_entity_resolution_matches_unicode_and_reordered_name_tokens(
     assert results[0]["match_score"] == 1.0
 
 
+def test_description_similarity_is_evidence_only_and_does_not_change_ranking():
+    client = Mock()
+    client.config = SandarbhaConfig()
+    source = {"results": {"bindings": [{
+        "name": _binding("Acme Ltd", "literal"),
+        "type": _binding("Organization", "literal"),
+        "description": _binding(
+            "Global supplier of industrial fasteners", "literal"
+        ),
+    }]}}
+    candidates = {"results": {"bindings": [
+        {
+            "candidate": _binding("http://sandarbha.io/entity/a"),
+            "name": _binding("Acme Ltd", "literal"),
+            "type": _binding("Organization", "literal"),
+        },
+        {
+            "candidate": _binding("http://sandarbha.io/entity/b"),
+            "name": _binding("Acme Ldt", "literal"),
+            "type": _binding("Organization", "literal"),
+        },
+    ]}}
+    descriptions = {"results": {"bindings": [
+        {
+            "candidate_uri": _binding("http://sandarbha.io/entity/a", "literal"),
+            "description": _binding("Regional bakery services", "literal"),
+        },
+        {
+            "candidate_uri": _binding("http://sandarbha.io/entity/b", "literal"),
+            "description": _binding(
+                "Global supplier of industrial fasteners", "literal"
+            ),
+        },
+    ]}}
+
+    def query_side_effect(query):
+        if "SELECT DISTINCT ?name ?type" in query:
+            return source
+        if "VALUES ?candidate_uri" in query:
+            return descriptions
+        return candidates
+
+    client.query.side_effect = query_side_effect
+    client._escape.side_effect = lambda value: value
+
+    results = EntityResolutionService(client).find_candidates(
+        "source", threshold=0.85
+    )
+
+    assert [candidate["uri"] for candidate in results] == [
+        "http://sandarbha.io/entity/a",
+        "http://sandarbha.io/entity/b",
+    ]
+    assert results[0]["match_score"] > results[1]["match_score"]
+    assert results[0]["match_evidence"]["description_similarity"] == 0.0
+    assert results[1]["match_evidence"]["description_similarity"] == 1.0
+
+
 def test_entity_resolution_rejects_invalid_input_before_querying():
     client = Mock()
     client.config = SandarbhaConfig()

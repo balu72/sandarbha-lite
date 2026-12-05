@@ -7,7 +7,7 @@ services:
       ADMIN_PASSWORD: ${FUSEKI_PASSWORD:-local-dev-only-change-me}
     volumes:
       - fuseki_data:/fuseki
-      - ./fuseki/config:/fuseki/configuration:ro
+      - ./fuseki/config:/fuseki/configuration
     restart: unless-stopped
 
   fuseki-init:

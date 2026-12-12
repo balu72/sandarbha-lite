@@ -94,6 +94,59 @@ rather than a partial result.
 
 ### Evaluating entity-resolution scores
 
+Generate a reproducible synthetic organization dataset and labeled pairs:
+
+```bash
+python -m scripts.generate_synthetic_dataset \
+  --entity-count 50 \
+  --seed 42
+```
+
+By default, this writes `entities.json`, `relationships.json`, and
+`labeled_pairs.csv` under `data/synthetic_entity_resolution/`. The entity JSON
+contains four synthetic records per identity: a canonical record, two name
+variants, and a hard negative. Duplicate variants share partner/supplier
+neighbors; hard negatives have a different competitor/buyer neighborhood. The
+relationship JSON contains reified links between entity nodes. The CSV contains
+positive and negative evaluation pairs and is kept separate from the graph so
+labels are not available to the resolver. Do not load the CSV as graph data.
+The default 50 identities produce 200 entities and 175 labeled pairs. The
+generator prints an entity ID you can use with
+`sb.entity_resolution.find_candidates(...)`.
+
+To insert the generated entities into the configured local Fuseki dataset,
+explicitly add `--load`. You can optionally set `--tenant-id synthetic-demo` to
+load them into a tenant graph. Existing IDs are skipped, so rerunning with the
+same seed does not duplicate entities. For example:
+
+```bash
+docker compose up -d --build
+python -m scripts.generate_synthetic_dataset \
+  --entity-count 50 \
+  --seed 42 \
+  --load \
+  --tenant-id synthetic-demo
+```
+
+To load the unique entity nodes referenced by the labeled-pairs CSV and the
+generated relationships:
+
+```bash
+python -m scripts.load_labeled_pairs_to_fuseki \
+  --input data/synthetic_entity_resolution/labeled_pairs.csv \
+  --relationships data/synthetic_entity_resolution/relationships.json \
+  --tenant-id synthetic-demo
+```
+
+This loader creates one node per unique entity ID, then loads the reified
+relationship records. It never writes `is_match` labels into Fuseki and skips
+entity or relationship IDs already present in the selected dataset or tenant
+graph.
+
+Generated entity IDs are deterministic but do not encode the match labels.
+The dataset is artificial and intended for development/evaluation only; it is
+not representative of real-world entity distributions.
+
 When you have reviewed match/non-match pairs, create a local CSV template:
 
 ```bash

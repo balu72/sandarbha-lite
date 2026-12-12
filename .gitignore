@@ -6,3 +6,4 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .ipynb_checkpoints/
+data/synthetic_entity_resolution/

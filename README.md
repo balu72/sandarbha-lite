@@ -147,6 +147,20 @@ Generated entity IDs are deterministic but do not encode the match labels.
 The dataset is artificial and intended for development/evaluation only; it is
 not representative of real-world entity distributions.
 
+To export entities and reified relationships from the configured Fuseki graph
+to JSON:
+
+```bash
+python -m scripts.export_sandarbha_data \
+  --tenant-id synthetic-demo \
+  --output data/synthetic_entity_resolution/fuseki-export.json
+```
+
+The export is limited by default to 100,000 triples across entities and
+relationships. Use `--max-triples` to raise the limit (up to 1,000,000) and
+`--page-size` to control query batches. If the limit is exceeded, the script
+fails instead of returning a partial export.
+
 When you have reviewed match/non-match pairs, create a local CSV template:
 
 ```bash

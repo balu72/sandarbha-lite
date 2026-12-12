@@ -24,7 +24,8 @@ The REST API is available at `http://localhost:5000`; Fuseki is at
 Compose starts Fuseki using `fuseki/config/sandarbha.ttl` and loads
 `fuseki/ontologies/sandarbha.ttl` into the dataset's default graph. The loader
 runs on each Compose startup; re-uploading the ontology is safe because RDF
-graphs contain sets of triples.
+graphs contain sets of triples. Default-graph queries address that graph
+directly; tenant-scoped queries address their named graph.
 
 ## Example
 

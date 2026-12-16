@@ -27,6 +27,25 @@ runs on each Compose startup; re-uploading the ontology is safe because RDF
 graphs contain sets of triples. Default-graph queries address that graph
 directly; tenant-scoped queries address their named graph.
 
+### Podman
+
+On macOS, initialize and start the Podman machine once, and install a Compose
+provider for `podman compose` (for example, `podman-compose`):
+
+```bash
+podman machine init
+podman machine start
+test -f .env || cp .env.example .env
+./scripts/podman-up.sh
+```
+
+The startup script starts Fuseki, waits for it while loading the ontology, then
+builds and starts the API. Open the API at `http://localhost:5000` and Fuseki
+at `http://localhost:3030`. Use `./scripts/podman-logs.sh` to follow all
+service logs, or pass a service name such as `api` or `fuseki`. Stop the
+containers with `./scripts/podman-down.sh`; this keeps the persistent Fuseki
+volume and its data.
+
 ## Example
 
 Run from this directory:
